@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>版本三 · Readwise 沉浸阅读台 — SecondBrain</title>
+<style>
+/* ===========================================================
+   版本三：Readwise 式 · 内容归一化 + 边缘批注 + 纸质感
+   核心差异：采集区不再是"输入工具"，而是"阅读台"——
+             视频字幕/文章/PDF 全部归一化成一种阅读视图，
+             右侧边缘放批注（marginalia），点高亮即跳原文。
+   =========================================================== */
+:root{
+  --paper:#faf8f3; --paper-2:#f3f0e8; --card:#fffdf8;
+  --ink:#2b2a27; --ink-soft:#5c574f; --dim:#8d877b;
+  --line:#e6e0d3; --line-soft:#efeae0;
+  --brand:#2f6f5e;
+  --hl-yellow:#fbda83; --hl-coral:#e4938e; --hl-blue:#8dbbff;
+  --serif:'Songti SC','STSong','SimSun',Georgia,serif;
+  --sans:'PingFang SC','Microsoft YaHei',sans-serif;
+  --mono:'SF Mono',Consolas,monospace;
+}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.8 var(--serif);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{font-family:var(--sans);cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+.app{display:flex;height:100vh}
+/* 极窄书脊式导航 */
+.spine{width:64px;flex:none;background:var(--paper-2);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:20px 0;gap:10px}
+.spine .lg{width:32px;height:32px;border:1px solid var(--brand);color:var(--brand);border-radius:50%;display:grid;place-items:center;font:700 11px var(--mono);margin-bottom:18px}
+.si{width:34px;height:34px;display:grid;place-items:center;border-radius:6px;color:var(--dim);font-size:17px}
+.si.on{background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.spine .spacer{flex:1}
+
+/* 主阅读区 */
+.stage{flex:1;min-width:0;overflow:auto;background:var(--paper)}
+.top{padding:22px 40px 16px;display:flex;align-items:center;border-bottom:1px solid var(--line-soft);max-width:1000px;margin:0 auto}
+.top .loc{font:12px var(--sans);color:var(--dim);letter-spacing:.04em}
+.top .loc b{color:var(--brand);font-weight:600}
+.top .tools{margin-left:auto;display:flex;gap:6px;font-family:var(--sans)}
+.tbtn{font-size:11px;color:var(--ink-soft);background:var(--card);border:1px solid var(--line);border-radius:5px;padding:5px 10px}
+.tbtn:hover{border-color:var(--brand);color:var(--brand)}
+
+.article{max-width:940px;margin:0 auto;padding:44px 40px 80px;display:grid;grid-template-columns:minmax(0,62ch) 200px;gap:56px}
+.kicker{font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--brand);grid-column:1/-1;margin-bottom:-24px}
+h1{font-size:36px;line-height:1.25;letter-spacing:-.02em;font-weight:700;margin:0 0 14px;grid-column:1}
+.byline{grid-column:1;color:var(--dim);font:12px var(--sans);padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.byline span{margin-right:16px}
+.kind{display:inline-flex;align-items:center;gap:5px;background:var(--paper-2);border-radius:4px;padding:2px 8px}
+
+p{margin:0 0 20px}
+.ts{font:11px var(--mono);color:var(--brand);margin-right:10px;cursor:pointer;opacity:.75}
+.ts:hover{opacity:1;text-decoration:underline}
+.hl-y{background:linear-gradient(transparent 58%,var(--hl-yellow) 58%);padding:0 2px}
+.hl-c{background:linear-gradient(transparent 58%,var(--hl-coral) 58%);padding:0 2px}
+.hl-b{background:linear-gradient(transparent 58%,var(--hl-blue) 58%);padding:0 2px}
+
+/* 边缘批注 */
+.marginalia{grid-column:2;grid-row:2/span 20;position:relative}
+.note{border-left:2px solid var(--hl-yellow);padding:2px 0 2px 12px;margin-bottom:26px;font:12px/1.65 var(--sans);color:var(--ink-soft)}
+.note.c{border-color:var(--hl-coral)}.note.b{border-color:var(--hl-blue)}
+.note .who{font:10px var(--mono);color:var(--dim);margin-bottom:4px;letter-spacing:.04em}
+.note .anchor{font:10px var(--mono);color:var(--brand);cursor:pointer;display:inline-block;margin-top:5px}
+
+/* 底部归一化切换 */
+.normalize{grid-column:1/-1;display:flex;gap:10px;padding-top:24px;border-top:1px solid var(--line);font-family:var(--sans)}
+.ncard{flex:1;border:1px solid var(--line);border-radius:7px;padding:12px;background:var(--card)}
+.ncard .h{font-size:12px;font-weight:600;margin-bottom:3px}
+.ncard .d{font-size:10.5px;color:var(--dim)}
+.ncard.on{border-color:var(--brand);background:#f4f9f7}
+
+@media(max-width:900px){.article{grid-template-columns:1fr;gap:20px;padding:28px 20px}.marginalia{grid-column:1;grid-row:auto;border-top:1px solid var(--line);padding-top:20px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="r-lib" viewBox="0 0 24 24"><path d="M4 5.5C4 4 5.5 3 8 3h11v18H8c-2.5 0-4-1-4-2.5zM4 5.5v13"/></symbol>
+<symbol id="r-in" viewBox="0 0 24 24"><path d="M4 4h16l2 11H2zM2 15v5h20v-5"/></symbol>
+<symbol id="r-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8L6.6 19.6l1-6L3.3 9.4l6-.9z"/></symbol>
+<symbol id="r-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <nav class="spine" aria-label="导航">
+    <div class="lg">SB</div>
+    <div class="si" title="书库"><svg width="19" height="19"><use href="#r-lib"/></svg></div>
+    <div class="si on" title="今日阅读"><svg width="19" height="19"><use href="#r-in"/></svg></div>
+    <div class="si" title="批注"><svg width="19" height="19"><use href="#r-star"/></svg></div>
+    <div class="spacer"></div>
+    <div class="si" title="设置"><svg width="19" height="19"><use href="#r-gear"/></svg></div>
+  </nav>
+
+  <main class="stage">
+    <div class="top">
+      <div class="loc">今日阅读 <b>/</b> 名字是最短的咒语</div>
+      <div class="tools">
+        <button class="tbtn">Aa 字号</button>
+        <button class="tbtn">☰ 目录</button>
+        <button class="tbtn" style="background:var(--brand);color:#fff;border-color:var(--brand)">＋ 采集新内容</button>
+      </div>
+    </div>
+
+    <article class="article">
+      <div class="kicker">转录稿 · 2026 年 11 月 17 日</div>
+      <h1>名字是最短的咒语</h1>
+      <div class="byline">
+        <span class="kind">▶ 视频字幕</span>
+        <span>来源 · B 站</span>
+        <span class="mono">1,204 字</span>
+        <span class="mono">18 段</span>
+      </div>
+
+      <div>
+        <p><span class="ts">00:00</span>我们给事物起名字，从来不只是为了方便称呼。<span class="hl-y">一个准确的名字，本身就是一次理解的完成</span>——你把混沌的感受压缩成一个词，思考才真正开始。</p>
+        <p><span class="ts">00:42</span>这也是为什么，当你找不到合适的词来描述一种情绪时，会感到如此困顿。<span class="hl-c">语言的边界，就是世界的边界</span>。这句话不是修辞，是认知的事实。</p>
+        <p><span class="ts">01:18</span>所以知识管理的关键不在于收藏了多少，而在于<span class="hl-b">你能否用自己的语言重新说出它</span>。写下标题的那一刻，你才真正拥有了这条信息。</p>
+        <p><span class="ts">02:05</span>我把这个过程叫做「重述」。它不要求你创造新东西，只要求你把别人的话，翻译成你自己的经验。这一步无法被 AI 代劳——因为那是你与世界发生关系的方式。</p>
+      </div>
+
+      <aside class="marginalia" aria-label="边缘批注">
+        <div class="note"><div class="who">你的批注 · 08:12</div>「压缩」这个词很准——和我之前想的"索引"是一回事吗？<br><span class="anchor">↗ 跳到 00:00</span></div>
+        <div class="note c"><div class="who">高亮 · 重要</div>维特根斯坦的原句？记得回头核对出处。<br><span class="anchor">↗ 跳到 00:42</span></div>
+        <div class="note b"><div class="who">你的批注 · 08:19</div>这条可以接到「原创区」的那篇《写作即思考》。<br><span class="anchor">↗ 跳到 01:18</span></div>
+      </aside>
+
+      <div class="normalize">
+        <div class="ncard on"><div class="h">▶ 视频字幕</div><div class="d">已归一化 · 带时间码锚点</div></div>
+        <div class="ncard"><div class="h">▤ 网页文章</div><div class="d">同一阅读界面</div></div>
+        <div class="ncard"><div class="h">▧ 本地文本</div><div class="d">同一批注系统</div></div>
+        <div class="ncard"><div class="h">⌵ 音频转写</div><div class="d">同一起高亮</div></div>
+      </div>
+    </article>
+  </main>
+</div>
+</body>
+</html>
