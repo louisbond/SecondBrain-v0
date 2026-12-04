@@ -1,0 +1,43 @@
+/*
+  图谱右侧调节面板的侧栏样式（v70m 从 HomeView.vue 抽出）。
+
+  抽出的原因：HomeView.vue 顶到 500 行棘轮，而"面板收起时侧栏要同步收窄"
+  又必须加规则。样式放这里语义也更清楚 —— 它只服务 GraphControls 这一块。
+
+  收起联动：GraphControls 收起来时给根节点加 `.gctl--collapsed`，
+  这里用 `:has()` 让外层侧栏跟着收窄，图谱自然向右撑满。
+  用 `:has()` 而不是把折叠状态提升成 HomeView 的响应式数据，
+  是因为那要改父子两处 props，还容易和"记住用户偏好"混在一起。
+*/
+.graph-controls {
+  width: 176px;
+  flex: none;
+  border-left: 1px solid var(--border);
+  padding: 8px 10px;
+  overflow-y: auto;
+  background: var(--bg-input);
+  border-radius: 0 0 var(--radius-md, 8px) 0;
+  transition:
+    width 0.18s ease,
+    padding 0.18s ease;
+}
+.graph-controls:has(.gctl--collapsed) {
+  width: 34px;
+  padding: 8px 4px;
+  overflow: hidden;
+}
+/* v72c：手机上 176px 侧栏把 480px 画布挤到 280px，图谱几乎没法看。
+   改为排在画布下方、通栏；折叠态仍保留 34px 的紧凑手感。 */
+@media (max-width: 720px) {
+  .graph-controls {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-md, 8px) var(--radius-md, 8px);
+    padding: 8px 12px;
+  }
+  .graph-controls:has(.gctl--collapsed) {
+    width: 100%;
+    padding: 8px 12px;
+  }
+}
