@@ -1,0 +1,62 @@
+# Python 构建 / 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# PyInstaller 产物（打包生成，不进版本库）
+backend/build/
+backend/dist/
+# v67：试过换输出目录（dist 被文件锁占住时用 dist2/dist3），产物一律不追踪
+backend/dist*/
+*_build*.log
+# UI 验证截图（调试产物）
+_shot_*.png
+*.spec.bak
+
+# 覆盖率产物
+.coverage
+.coverage.*
+htmlcov/
+
+# 前端依赖与临时产物
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# 运行时用户数据
+data/
+vault/
+config/secrets.json
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# 本项目的工作区数据（不是程序文件）
+.workbuddy/
+
+# 临时验证脚本 / 截图
+_verify_*.py
+_probe.py
+_openapi*.json
+_shots_*/
+
+# 临时提取片段（拆分大文件时用，别提交）
+_*_body.txt
+_*_block.txt
+
+# v0.12.0 重建：调试图与超大二进制（GitHub 单 blob 上限 100MB）
+_m_*.png
+_shot_*.png
+bin/ffmpeg.exe
+*.db
+*.log
