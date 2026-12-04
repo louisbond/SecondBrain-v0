@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SecondBrain</title>
+
+    <!--
+      v47：**消除启动闪白**。
+
+      现象：打开程序时先看到一瞬间白屏，再变深色。
+      原因：浏览器解析 HTML 时用默认白底，而深色来自 main.css 的 CSS 变量 ——
+      那要等 JS 模块下载 + 执行 + Vue 挂载之后才生效。
+
+      修法：在 head 里**同步**跑一小段脚本（早于任何样式与模块加载），
+      先把主题属性与底色写到 <html> 上，再补一条内联样式兜住首帧。
+      这段逻辑与 main.js 的 bootPrefs 保持一致（读同一批 localStorage 键）。
+    -->
+    <script>
+      ;(function () {
+        try {
+          var t = localStorage.getItem('sb:theme') || 'dark'
+          if (t === 'auto') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          }
+          var root = document.documentElement
+          root.dataset.theme = t
+          // 底色与 main.css 各主题的 --bg-base 一致，避免"先黑后米黄"的二次跳变
+          var bg = t === 'light' ? '#f4f6f9' : t === 'kraft' ? '#ece1cb' : '#0d1117'
+          root.style.backgroundColor = bg
+          // 字号/圆角/动效同样在首帧前就位，否则会闪一下默认尺寸
+          root.dataset.font = localStorage.getItem('sb:font') || 'normal'
+          root.dataset.radius = localStorage.getItem('sb:radius') || 'round'
+          root.dataset.motion = localStorage.getItem('sb:motion') || 'on'
+          root.dataset.density = localStorage.getItem('sb:density') || 'comfortable'
+          var acc = localStorage.getItem('sb:accent')
+          if (acc) root.dataset.accent = acc
+        } catch (e) {
+          /* 隐私模式下 localStorage 可能抛错：保持默认深色即可 */
+          document.documentElement.style.backgroundColor = '#0d1117'
+        }
+      })()
+    </script>
+
+    <style>
+      /* 首帧兜底：样式表加载前就让整个视口是目标底色，彻底没有白闪 */
+      html,
+      body {
+        margin: 0;
+        background-color: #0d1117;
+      }
+      html[data-theme='light'],
+      html[data-theme='light'] body {
+        background-color: #f4f6f9;
+      }
+      html[data-theme='kraft'],
+      html[data-theme='kraft'] body {
+        background-color: #ece1cb;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
