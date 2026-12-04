@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>版本一 · Linear 命令面板式 — SecondBrain 采集区</title>
+<style>
+/* ===========================================================
+   版本一：Linear 式 · 命令面板 + 键盘优先 + 紧凑列表
+   核心差异：不用鼠标点菜单——按 ⌘K 输入链接即采集；
+             素材是一张"紧凑任务表"，不是大输入框 + 卡片。
+   =========================================================== */
+:root{
+  --bg:#0e0f13; --panel:#14161c; --panel-2:#191b23; --hover:#1e212b;
+  --line:#242732; --line-soft:#1d2029;
+  --text:#e8eaf0; --muted:#8b90a0; --dim:#5c6172;
+  --brand:#6e6ce4; --brand-soft:rgba(110,108,228,.14);
+  --green:#3fb950; --amber:#d29922; --red:#f85149;
+  --mono:'SF Mono',Consolas,'Cascadia Code',monospace;
+  --sans:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+.app{display:flex;height:100vh}
+/* 极窄图标侧栏 */
+.rail{width:52px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px}
+.rail .logo{width:28px;height:28px;border-radius:7px;background:var(--brand);color:#fff;display:grid;place-items:center;font:700 11px var(--mono);margin-bottom:16px}
+.ric{width:34px;height:34px;display:grid;place-items:center;border-radius:7px;color:var(--muted);position:relative}
+.ric:hover{background:var(--hover);color:var(--text)}
+.ric.on{color:var(--text);background:var(--panel-2)}
+.ric.on::before{content:'';position:absolute;left:-9px;top:8px;bottom:8px;width:2px;background:var(--brand);border-radius:2px}
+.ric svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ric .dot{position:absolute;right:6px;top:6px;width:5px;height:5px;border-radius:50%;background:var(--brand)}
+.rail .spacer{flex:1}
+
+/* 主区 */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:44px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--line)}
+.crumb{color:var(--muted);font-size:12px}.crumb b{color:var(--text);font-weight:600}
+.kbd{font:11px var(--mono);color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--panel)}
+.topbar .spacer{flex:1}
+.avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#6e6ce4,#a06ce4);display:grid;place-items:center;font:600 10px var(--mono);color:#fff}
+
+/* 命令输入条 —— 主入口 */
+.cmd-wrap{padding:22px 26px 8px}
+.cmd{
+  display:flex;align-items:center;gap:12px;
+  background:var(--panel);border:1px solid var(--line);border-radius:9px;
+  padding:13px 15px;transition:border-color .15s,box-shadow .15s;
+}
+.cmd:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.cmd .prompt{color:var(--brand);font:14px var(--mono)}.cmd input{flex:1;background:none;border:0;outline:0;color:var(--text);font-size:13px}
+.cmd input::placeholder{color:var(--dim)}
+.cmd .kbd{white-space:nowrap}
+
+/* 统计行 */
+.stats{display:flex;gap:20px;padding:14px 26px;color:var(--muted);font-size:11px;border-bottom:1px solid var(--line-soft)}
+.stat b{color:var(--text);font-family:var(--mono);font-size:12px;font-weight:600;margin-right:4px}
+.stats .spacer{flex:1}.stats .filter{display:flex;gap:4px}
+.fbtn{font-size:11px;color:var(--muted);background:none;border:1px solid transparent;border-radius:5px;padding:3px 9px}
+.fbtn:hover{background:var(--hover);color:var(--text)}.fbtn.on{background:var(--panel-2);border-color:var(--line);color:var(--text)}
+
+/* 紧凑任务表 */
+.table{flex:1;overflow:auto;padding:0 16px 20px}
+.tr{display:grid;grid-template-columns:16px minmax(0,1fr) 78px 66px 52px;align-items:center;gap:12px;height:37px;padding:0 10px;border-bottom:1px solid var(--line-soft);position:relative}
+.tr:hover{background:var(--hover)}
+.tr.sel{background:var(--panel-2)}
+.tr.sel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--brand)}
+.st{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.st.ok{background:var(--green)}.st.run{background:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}.st.err{background:var(--red)}
+.ttl{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px}
+.ttl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font:10px var(--mono);padding:1px 5px;border-radius:3px;background:var(--panel-2);color:var(--muted);border:1px solid var(--line);flex:none}
+.plat{font-size:11px;color:var(--muted)}
+.words{font:11px var(--mono);color:var(--muted);text-align:right}
+.time{font:11px var(--mono);color:var(--dim);text-align:right}
+.th{height:28px;color:var(--dim);font-size:10px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--line)}
+.th .words,.th .time{text-transform:none;letter-spacing:0}
+
+/* 底部键盘提示 */
+.foot{height:30px;flex:none;display:flex;align-items:center;gap:16px;padding:0 18px;border-top:1px solid var(--line);color:var(--dim);font-size:10.5px;background:var(--panel)}
+.foot .kbd{margin-right:5px}
+.foot .spacer{flex:1}
+@media(max-width:760px){.tr{grid-template-columns:16px minmax(0,1fr) 50px}.plat,.words{display:none}.cmd-wrap,.stats{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 4h16l2 11H2zM2 15v5h20v-5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l2.5 2.5L16 9"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <nav class="rail" aria-label="主导航">
+    <div class="logo">SB</div>
+    <div class="ric" title="首页"><svg><use href="#i-home"/></svg></div>
+    <div class="ric on" title="采集区"><svg><use href="#i-inbox"/></svg><span class="dot"></span></div>
+    <div class="ric" title="加工区"><svg><use href="#i-check"/></svg></div>
+    <div class="ric" title="原创区"><svg><use href="#i-pen"/></svg></div>
+    <div class="ric" title="看板"><svg><use href="#i-chart"/></svg></div>
+    <div class="spacer"></div>
+    <div class="ric" title="设置"><svg><use href="#i-gear"/></svg></div>
+  </nav>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="crumb">工作区 <b>/ 采集区</b></span>
+      <span class="kbd">⌘K</span>
+      <span class="spacer"></span>
+      <span class="kbd">⌘/</span>
+      <div class="avatar">SB</div>
+    </div>
+
+    <div class="cmd-wrap">
+      <div class="cmd">
+        <span class="prompt">&gt;</span>
+        <input placeholder="粘贴链接、标题或文本，回车即采集…" aria-label="快速采集">
+        <span class="kbd">↵ 采集</span>
+      </div>
+    </div>
+
+    <div class="stats">
+      <span class="stat"><b>6</b> 待处理</span>
+      <span class="stat"><b>1</b> 进行中</span>
+      <span class="stat"><b>24</b> 本周已入库</span>
+      <span class="spacer"></span>
+      <span class="filter">
+        <button class="fbtn on">全部</button>
+        <button class="fbtn">待处理</button>
+        <button class="fbtn">进行中</button>
+        <button class="fbtn">已完成</button>
+      </span>
+    </div>
+
+    <div class="table">
+      <div class="tr th"><span></span><span>标题</span><span>来源</span><span class="words">字数</span><span class="time">时间</span></div>
+      <div class="tr sel"><span class="st run"></span><div class="ttl"><span>名字是最短的咒语</span><span class="tag">转写 42%</span></div><span class="plat">B 站</span><span class="words">1,204</span><span class="time">16:03</span></div>
+      <div class="tr"><span class="st ok"></span><div class="ttl"><span>不，你不在学数学，更不在乎王虹和邓煜</span><span class="tag">AI 字幕</span></div><span class="plat">B 站</span><span class="words">3,921</span><span class="time">13:37</span></div>
+      <div class="tr"><span class="st ok"></span><div class="ttl"><span>大厂了！豆包为何忽然不出圈版豆包？</span><span class="tag">本地文本</span></div><span class="plat">网页</span><span class="words">876</span><span class="time">09:32</span></div>
+      <div class="tr"><span class="st ok"></span><div class="ttl"><span>为什么好的知识管理要靠「链接」而不是「收藏」</span><span class="tag">字幕</span></div><span class="plat">B 站</span><span class="words">2,847</span><span class="time">昨天</span></div>
+      <div class="tr"><span class="st err"></span><div class="ttl"><span>三分钟看懂大模型推理</span><span class="tag">重试</span></div><span class="plat">抖音</span><span class="words">—</span><span class="time">昨天</span></div>
+      <div class="tr"><span class="st"></span><div class="ttl"><span>系统性 debugging：从根因到防御</span></div><span class="plat">网页</span><span class="words">—</span><span class="time">周一</span></div>
+    </div>
+
+    <div class="foot">
+      <span><span class="kbd">↵</span> 打开</span>
+      <span><span class="kbd">J</span><span class="kbd">K</span> 移动</span>
+      <span><span class="kbd">E</span> 编辑标签</span>
+      <span><span class="kbd">X</span> 选择</span>
+      <span class="spacer"></span>
+      <span>本机 · 数据不出设备</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>
